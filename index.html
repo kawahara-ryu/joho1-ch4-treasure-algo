@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>トレジャーハンター猫と魔宮のアルゴリズム 〜線形探索・二分探索・並べ替えの秘宝〜</title>
+  <meta name="description" content="のアルゴリズム（線形探索・二分探索・バブルソート）を楽しく学べるゲーム型演習Webアプリ。共通テストDNCL表記準拠。">
+  <link rel="stylesheet" href="./lego-base.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="./lego-suite.css">
+</head>
+<body>
+
+  <!-- BGMトグルボタン -->
+  <button id="btn-bgm" class="bgm-btn" onclick="toggleBgm()">🎵 BGM: ON</button>
+
+  <!-- ============================================================
+       ① タイトル画面
+  ============================================================ -->
+  <div class="screen active" id="screen-title">
+    <div class="title-container">
+      <div class="title-badge">高校「情報I」アルゴリズム特化演習</div>
+      
+      <div class="title-hero-wrap">
+        <img src="./treasure_title.jpg" alt="トレジャーハンター猫と古代サイバーピラミッド" class="title-hero-img">
+      </div>
+
+      <h1 class="game-title"><span>トレジャーハンター猫と</span><span>魔宮のアルゴリズム</span></h1>
+      <div class="game-subtitle">〜 線形探索・二分探索・並べ替えの秘宝 〜</div>
+
+      <div class="story-box">
+        📜 <strong>古代ピラミッドに眠るアルゴリズムの秘宝</strong><br>
+        無数の宝箱が眠る神秘の魔宮に挑むトレジャーハンター猫！<br>
+        「しらみつぶしの線形探索」「一瞬で半分に絞る二分探索」「並べ替えのバブルソート」…<br>
+        魔宮の罠をアルゴリズムの知恵で解除し、最深部の伝説の秘宝を掴み取れ！
+      </div>
+
+      <div class="difficulty-selection">
+        <button class="diff-btn beginner" onclick="startStage('beginner')">
+          <div class="diff-left">
+            <div class="diff-icon">🗝️</div>
+            <div>
+              <div class="diff-name">初級（地下迷宮：線形探索編）</div>
+              <div class="diff-desc">先頭から調べる基本探索・フラグ・番兵法（全4問）</div>
+            </div>
+          </div>
+          <div class="diff-badge">SET 01〜04</div>
+        </button>
+
+        <button class="diff-btn intermediate" onclick="startStage('intermediate')">
+          <div class="diff-left">
+            <div class="diff-icon">⚡</div>
+            <div>
+              <div class="diff-name">中級（王家の石室：二分探索編）</div>
+              <div class="diff-desc">ソート前提・中央値mid計算・範囲絞り込み・O(logN)（全5問）</div>
+            </div>
+          </div>
+          <div class="diff-badge">SET 05〜09</div>
+        </button>
+
+        <button class="diff-btn advanced" onclick="startStage('advanced')">
+          <div class="diff-left">
+            <div class="diff-icon">👑</div>
+            <div>
+              <div class="diff-name">上級（最深部の宝物庫：整列編）</div>
+              <div class="diff-desc">一時変数tempスワップ・バブルソート・選択ソート（全5問）</div>
+            </div>
+          </div>
+          <div class="diff-badge">SET 10〜14</div>
+        </button>
+
+        <button class="diff-btn" style="border-color: var(--purple);" onclick="startStage('all')">
+          <div class="diff-left">
+            <div class="diff-icon">💎</div>
+            <div>
+              <div class="diff-name">魔宮完全踏破（全14問フルコース）</div>
+              <div class="diff-desc">線形探索からバブルソートまで一気に腕試し！</div>
+            </div>
+          </div>
+          <div class="diff-badge">ALL 14</div>
+        </button>
+      </div>
+
+      <div style="margin-top: 12px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%;">
+        <button type="button" id="btn-suite-mock" style="flex:1; min-width:165px; padding:12px 16px; border-radius:12px; font-weight:900; cursor:pointer; background:rgba(15,23,42,0.88); border:2px solid #38bdf8; color:#38bdf8; font-size:0.96rem; box-shadow:0 0 12px rgba(56,189,248,0.28);">📋 共通テスト演習</button>
+        <button type="button" id="btn-suite-hub" style="flex:1; min-width:150px; padding:12px 16px; border-radius:12px; font-weight:900; cursor:pointer; background:rgba(15,23,42,0.88); border:2px solid #f472b6; color:#f472b6; font-size:0.96rem; box-shadow:0 0 12px rgba(244,114,182,0.28);">🔥 特訓＆推し</button>
+      </div>
+
+      <div class="title-footer">
+        BGM: 魔王魂 | 共通テスト用プログラム表記（DNCL）準拠
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ② ゲーム画面
+  ============================================================ -->
+  <div class="screen" id="screen-game">
+    <div class="game-container">
+      
+      <!-- HUD -->
+      <div class="hud-panel">
+        <div class="hud-item">
+          <div class="hud-label">LIFE</div>
+          <div class="hp-container">
+            <div class="hp-fill" id="hp-bar" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div class="hud-item">
+          <div class="hud-label">SCORE</div>
+          <div class="hud-val" id="hud-score" style="color: var(--gold);">0</div>
+        </div>
+
+        <div class="hud-item">
+          <div class="hud-label">ROOM</div>
+          <div class="hud-val" id="hud-set" style="color: var(--cyan);">1 / 5</div>
+        </div>
+
+        <div class="hud-item">
+          <div class="hud-label">TRAP TIMER</div>
+          <div class="timer-val" id="timer-display">30</div>
+        </div>
+      </div>
+
+      <!-- 問題ヘッダー -->
+      <div class="q-header">
+        <div class="q-tag" id="q-stage-tag">📍 初級（地下迷宮：線形探索）</div>
+        <button class="btn-hint" onclick="openHintModal()">💡 ハンター猫の助言</button>
+      </div>
+
+      <div class="q-title" id="q-title">線形探索の基本：宝箱の一致判定</div>
+
+      <!-- コードモニター -->
+      <div class="code-monitor" id="code-monitor-box">
+        <div class="code-header">
+          <div class="code-dot red"></div>
+          <div class="code-dot yellow"></div>
+          <div class="code-dot green"></div>
+          <span class="code-filename">algorithm_ancient.dncl</span>
+        </div>
+        <div class="code-content" id="code-display"></div>
+      </div>
+
+      <!-- トレース表（問題中に表示可能な場合） -->
+      <div class="trace-panel" id="trace-panel-box" style="display: none;">
+        <table class="trace-table" id="trace-table-el">
+          <thead id="trace-thead"></thead>
+          <tbody id="trace-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- 問題文 -->
+      <div class="q-text" id="q-text">配列 Data から探したい値 sagasu を先頭から順に探すとき、【？】に入る正しい条件式はどれ？</div>
+
+      <!-- 選択肢エリア（4択） -->
+      <div class="choices-grid" id="choices-area"></div>
+
+      <!-- 並び替えエリア -->
+      <div class="sort-container" id="sort-area" style="display: none;">
+        <div id="sort-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        <button class="btn-sort-submit" onclick="submitSortAnswer()">✨ この順番で石板をセットする！</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ③ 回答フィードバックモーダル
+  ============================================================ -->
+  <div class="feedback-overlay" id="feedback-overlay">
+    <div class="feedback-card" id="feedback-card">
+      <div class="feedback-header">
+        <div class="feedback-icon" id="feedback-icon">🎉</div>
+        <div class="feedback-title" id="feedback-title">正解ニャ！</div>
+      </div>
+      <div class="feedback-body" id="feedback-body"></div>
+      <button class="btn-next-q" onclick="closeFeedbackAndNext()">次の石室へ進む ➔</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ④ リザルト画面
+  ============================================================ -->
+  <div class="screen" id="screen-result">
+    <div class="result-container">
+      
+      <div class="result-hero-wrap">
+        <img src="./treasure_clear.jpg" alt="秘宝獲得クリア！" class="result-hero-img">
+      </div>
+
+      <div class="result-rank-title" id="result-rank-title">👑 伝説のアルゴリズム・トレジャーマスター！</div>
+      <div class="result-rank-sub" id="result-rank-sub">すべての魔宮の謎を解き明かし、古代の秘宝を手に入れた！</div>
+
+      <div class="result-stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">FINAL SCORE</div>
+          <div class="stat-value" id="result-score">1000</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">ACCURACY</div>
+          <div class="stat-value" id="result-accuracy">100%</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">CLEARED ROOMS</div>
+          <div class="stat-value" id="result-rooms">5 / 5</div>
+        </div>
+      </div>
+
+      <!-- Google Classroom あいことば -->
+      <div class="password-box">
+        <div class="password-title">Google Classroomの解答に以下の「あいことば」を入力してください。</div>
+        <div class="password-inner">
+          <div class="password-text" id="password-display">探索は半分に、ソートは隣同士</div>
+          <button class="btn-copy" onclick="copyPassword()">📋 あいことばをコピー</button>
+        </div>
+      </div>
+
+      <!-- 不正解復習セクション -->
+      <div class="review-section" id="review-section" style="display: none;">
+        <div class="review-header-wrap">
+          <div class="review-heading">
+            <span>📜</span> 魔宮のトラップ（不正解）問題の復習
+          </div>
+          <button class="btn-retry-wrong" onclick="retryWrongQuestionsOnly()">🔥 間違えた問題だけ再特訓！</button>
+        </div>
+
+        <div class="review-cards-list" id="review-cards-list"></div>
+      </div>
+
+      <!-- アクションボタン -->
+      <div class="result-actions">
+        <button type="button" class="btn-action" data-suite-open="mock" style="background: rgba(56,189,248,0.16); border: 2px solid #38bdf8; color: #38bdf8;">📋 共通テスト演習</button>
+        <button class="btn-action" onclick="returnToTitle()">🏠 タイトルへ戻る</button>
+        <button class="btn-action" style="background: var(--gold); color: #000;" onclick="replayCurrentStage()">🔁 もう一度挑戦する</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ⑤ 復習用トレース表モーダル
+  ============================================================ -->
+  <div class="review-trace-overlay" id="review-trace-overlay">
+    <div class="review-trace-modal">
+      <div class="review-trace-header">
+        <div class="review-trace-title" id="review-trace-title">🔍 変数トレース検証</div>
+        <button class="btn-close-modal" onclick="closeReviewTraceModal()">✕</button>
+      </div>
+
+      <div class="code-monitor">
+        <div class="code-content" id="review-trace-code"></div>
+      </div>
+
+      <div class="review-trace-controls">
+        <button class="btn-step" id="btn-trace-prev" onclick="stepReviewTrace(-1)">◀ 前のステップ</button>
+        <span id="review-trace-step-text" style="color: var(--gold); font-family: var(--font-code); font-weight: bold;">Step: 1 / 1</span>
+        <button class="btn-step" id="btn-trace-next" onclick="stepReviewTrace(1)">次のステップ ▶</button>
+      </div>
+
+      <div class="trace-panel">
+        <table class="trace-table" id="review-trace-table">
+          <thead id="review-trace-thead"></thead>
+          <tbody id="review-trace-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="./lego-audio.js"></script>
+  <script src="./lego-ui.js"></script>
+  <script src="questions.js"></script>
+  <script src="main.js"></script>
+  <script src="./lego-suite.js"></script>
+  <script src="./suite_exam.js"></script>
+</body>
+</html>
