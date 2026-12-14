@@ -108,6 +108,28 @@ body {
   align-items: center;
   gap: 16px;
 }
+.title-container.lpw-title-wide {
+  max-width: 1160px;
+  gap: 12px;
+}
+.title-top-header {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding-right: 112px;
+}
+.title-top-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+@media (max-width: 680px) {
+  .title-top-header { padding-right: 0; padding-top: 30px; }
+}
 
 .title-hero-wrap {
   width: 100%;

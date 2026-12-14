@@ -8,6 +8,10 @@
 let currentQuestions = [];
 let currentQuestionIndex = 0;
 let currentStage = 'beginner';
+let selectedCourseKey = 'beginner';
+let treasureWorldMap = null;
+let treasureVaultMap = null;
+let treasurePartner = null;
 let hp = 3;
 let maxHp = 3;
 let score = 0;
@@ -188,6 +192,7 @@ function renderQuestion(idx) {
     renderChoiceQuestion(q);
   }
 
+  updateTreasureVaultVisual(q, 'idle');
   startTimer();
 }
 
@@ -249,6 +254,7 @@ function handleChoiceAnswer(isCorrect, clickedBtn, selectedText, q) {
     playTreasureChime();
     clickedBtn.classList.add('correct');
     score += Math.max(10, timeLeft * 10);
+    updateTreasureVaultVisual(q, 'ok');
     showFeedback(true, q);
   } else {
     playWrong();
@@ -262,6 +268,7 @@ function handleChoiceAnswer(isCorrect, clickedBtn, selectedText, q) {
       userAnswer: selectedText,
       correctAnswer: q.choices[q.answer]
     });
+    updateTreasureVaultVisual(q, 'ng');
     showFeedback(false, q);
   }
   updateHUD();
@@ -336,6 +343,7 @@ function submitSortAnswer() {
   if (isCorrect) {
     playTreasureChime();
     score += Math.max(20, timeLeft * 15);
+    updateTreasureVaultVisual(q, 'ok');
     showFeedback(true, q);
   } else {
     playWrong();
@@ -345,6 +353,7 @@ function submitSortAnswer() {
       userAnswer: userOrder.map(i => q.sortLines[i]).join('\n'),
       correctAnswer: q.correctOrder.map(i => q.sortLines[i]).join('\n')
     });
+    updateTreasureVaultVisual(q, 'ng');
     showFeedback(false, q);
   }
   updateHUD();
@@ -486,6 +495,11 @@ function showResult(isGameOver = false) {
   stopTimer();
   playBgm('title');
   switchScreen('screen-result');
+  if (!isGameOver && wrongQuestions.length === 0) {
+    saveTreasureProgress(currentStage, score);
+  } else {
+    saveTreasureProgress(null, score);
+  }
 
   const clearedCount = Math.max(0, currentQuestions.length - wrongQuestions.length);
   const accuracy = currentQuestions.length > 0
@@ -748,8 +762,267 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+// === 16-bit 魔宮ワールドマップ＆宝箱石室ビジュアライザ ===
+const TREASURE_COURSES = {
+  beginner: {
+    num: 1, col: 3, row: 7,
+    wname: 'WORLD 1 // 線形探索', set: 'SET 01〜04 (全4問)',
+    tag: '線形探索', title: '地下迷宮：線形探索編', diff: '◆◇◇◇ LEVEL 1',
+    desc: '先頭から1つずつ宝箱を調べる基本探索・発見フラグ・番兵法をDNCLで攻略するニャ！',
+    msg: 'まずは地下迷宮！添字 0 から順番に Data[i] と sagasu を比べるニャ！'
+  },
+  intermediate: {
+    num: 2, col: 7, row: 4,
+    wname: 'WORLD 2 // 二分探索', set: 'SET 05〜09 (全5問)',
+    tag: '二分探索', title: '王家の石室：二分探索編', diff: '◆◆◇◇ LEVEL 2',
+    desc: '整列済みデータ限定！中央 mid を求めて探索範囲を半分ずつ一気に封印するニャ！',
+    msg: '王家の石室！mid の計算と left = mid + 1 / right = mid - 1 の更新に注意ニャ！'
+  },
+  advanced: {
+    num: 3, col: 12, row: 5,
+    wname: 'WORLD 3 // 整列ソート', set: 'SET 10〜14 (全5問)',
+    tag: 'バブル・選択整列', title: '最深部の宝物庫：整列編', diff: '◆◆◆◇ LEVEL 3',
+    desc: '一時変数 temp を使った2要素の交換・バブルソート・選択ソートの仕組みをマスターするニャ！',
+    msg: '宝物庫では一時変数 temp が命！値を上書きする前に必ず退避するニャ！'
+  },
+  all: {
+    num: 4, col: 13, row: 1,
+    wname: 'WORLD 4 // 完全踏破', set: 'ALL SET (全14問)',
+    tag: '全問フルコース', title: '魔宮完全踏破（全14問）', diff: '◆◆◆◆ MASTER',
+    desc: '線形探索・二分探索・ソートの全14石室を一気に踏破して伝説の秘宝を掴み取るニャ！',
+    msg: '真のトレジャーハンターへの試練！全14問ぶっ通しで挑むニャ！'
+  }
+};
+
+function loadTreasureProgress() {
+  try {
+    const raw = localStorage.getItem('joho1_treasure_world_v1');
+    return raw ? JSON.parse(raw) : { cleared: {}, best: 0 };
+  } catch (_) {
+    return { cleared: {}, best: 0 };
+  }
+}
+
+function saveTreasureProgress(clearedKey, runScore) {
+  const st = loadTreasureProgress();
+  if (clearedKey) st.cleared[clearedKey] = true;
+  if (Number(runScore) > Number(st.best || 0)) st.best = Number(runScore);
+  try { localStorage.setItem('joho1_treasure_world_v1', JSON.stringify(st)); } catch (_) {}
+  syncTreasureTitleWorld();
+}
+
+function selectTreasureCourse(key) {
+  playClick();
+  selectedCourseKey = TREASURE_COURSES[key] ? key : 'beginner';
+  syncTreasureTitleWorld();
+}
+
+function launchSelectedTreasureCourse() {
+  startStage(selectedCourseKey);
+}
+
+function syncTreasureTitleWorld() {
+  const meta = TREASURE_COURSES[selectedCourseKey] || TREASURE_COURSES.beginner;
+  const prog = loadTreasureProgress();
+  const clearKeys = ['beginner', 'intermediate', 'advanced'].filter(k => prog.cleared[k]);
+
+  document.querySelectorAll('#treasure-world-tabs .lpw-wtab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.course === selectedCourseKey);
+  });
+
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt('tr-hud-wname', meta.wname);
+  setTxt('tr-hud-clear', `★ ${clearKeys.length} / 3 魔宮踏破`);
+  setTxt('tr-hud-diff', meta.diff);
+  setTxt('tr-hud-set', meta.set);
+  setTxt('tr-hud-best', `BEST ${String(prog.best || 0).padStart(4, '0')}`);
+  setTxt('tr-q-head', `🗺️ WORLD ${meta.num} QUEST`);
+  setTxt('tr-q-reward', `🪙 ${meta.set}`);
+  setTxt('tr-q-tag', meta.tag);
+  setTxt('tr-q-title', meta.title);
+  setTxt('tr-q-desc', meta.desc);
+  if (treasurePartner) treasurePartner.setSpeech(meta.msg);
+
+  const slot1 = document.getElementById('tr-slot-1');
+  const slot2 = document.getElementById('tr-slot-2');
+  const slot3 = document.getElementById('tr-slot-3');
+  if (slot1) slot1.classList.toggle('lit', Boolean(prog.cleared.beginner));
+  if (slot2) slot2.classList.toggle('lit', Boolean(prog.cleared.intermediate));
+  if (slot3) slot3.classList.toggle('lit', Boolean(prog.cleared.advanced));
+
+  if (!treasureWorldMap) return;
+  const keys = ['beginner', 'intermediate', 'advanced', 'all'];
+  const nodes = keys.map((k) => {
+    const c = TREASURE_COURSES[k];
+    let status = 'open';
+    if (prog.cleared[k]) status = 'clear';
+    else if (k === selectedCourseKey) status = 'next';
+    return {
+      id: k,
+      num: c.num,
+      col: c.col,
+      row: c.row,
+      status,
+      selected: k === selectedCourseKey,
+      label: c.tag
+    };
+  });
+
+  treasureWorldMap.setConfig({
+    nodes,
+    preserveActors: true,
+    bannerText: `${meta.wname} — ノードをタップして魔宮選択`
+  });
+  treasureWorldMap.setActorTarget('hero', meta.col, meta.row - 1);
+  treasureWorldMap.setActorTarget('aide', Math.max(1, meta.col - 1), meta.row);
+}
+
+function updateTreasureVaultVisual(q, state = 'idle') {
+  if (!treasureVaultMap || !q) return;
+  const stage = q.stage || 'beginner';
+  const seedVals = [12, 24, 38, 45, 57, 63, 81];
+  const targetIdx = stage === 'beginner' ? (currentQuestionIndex % 5) + 1 : (stage === 'intermediate' ? 3 : 2);
+  const cells = [];
+
+  for (let i = 0; i < 7; i++) {
+    const col = i * 2;
+    let sprite = 'chest_closed';
+    let badge = `[${i}]`;
+    let borderColor = 'rgba(250, 204, 21, 0.38)';
+    let bgTint = 'rgba(15, 23, 42, 0.28)';
+
+    if (stage === 'beginner') {
+      if (i < targetIdx) sprite = 'chest_open';
+      else if (i === targetIdx && state === 'ok') sprite = 'chest_gold';
+    } else if (stage === 'intermediate') {
+      if (i > 3) {
+        sprite = 'stone_seal';
+        borderColor = 'rgba(244, 63, 94, 0.6)';
+        bgTint = 'rgba(127, 29, 29, 0.25)';
+      } else if (i === 3) {
+        sprite = state === 'ok' ? 'chest_gold' : 'chest_closed';
+        badge = 'mid';
+        borderColor = '#22D3EE';
+      }
+    } else {
+      if (i === 2 || i === 3) {
+        sprite = state === 'ok' ? 'chest_gold' : 'chest_closed';
+        badge = i === 2 ? 'A[j]' : 'A[j+1]';
+        borderColor = '#FACC15';
+        bgTint = 'rgba(250, 204, 21, 0.16)';
+      }
+    }
+
+    cells.push({
+      col,
+      row: 2,
+      colSpan: 2,
+      rowSpan: 2,
+      scale: 3,
+      sprite,
+      badge,
+      label: String(seedVals[i]),
+      borderColor,
+      bgTint,
+      highlight: i === targetIdx
+    });
+  }
+
+  treasureVaultMap.setConfig({
+    cells,
+    actors: [
+      { id: 'vcat', sprite: 'cat', col: targetIdx * 2, row: 1, targetCol: targetIdx * 2, targetRow: 1, scale: 2, bubble: state === 'ok' ? 'GET!' : (state === 'ng' ? '罠!' : '探索') }
+    ],
+    bannerText: ''
+  });
+  if (state === 'ok') treasureVaultMap.triggerEffect(targetIdx * 2, 2, '#FACC15', '💎 GET!');
+  else if (state === 'ng') treasureVaultMap.triggerEffect(targetIdx * 2, 2, '#FB7185', '💥 TRAP!');
+}
+
+function initTreasureWorldUI() {
+  if (!window.LegoPixelWorld) return;
+  const DESERT_GRID = [
+    '~~~............~',
+    '~~..-+++--+...-~',
+    '~...|.....|--+-~',
+    '~...+--+..|....~',
+    '~......+--+-+..~',
+    '~..+---+....|..~',
+    '~..|........+-.~',
+    '~.-+-+.........~',
+    '~~~............~'
+  ];
+  const DECOS = [
+    { col: 1, row: 2, sprite: 'palm' },
+    { col: 5, row: 1, sprite: 'kyomuhill' },
+    { col: 10, row: 2, sprite: 'castle', label: '王家ピラミッド' },
+    { col: 2, row: 5, sprite: 'rock' },
+    { col: 9, row: 7, sprite: 'palm' },
+    { col: 13, row: 6, sprite: 'chest_gold' }
+  ];
+
+  if (!treasureWorldMap) {
+    treasureWorldMap = LegoPixelWorld.createWorldCanvas('treasure-world-canvas', {
+      biome: 'pyramid',
+      cols: 16,
+      rows: 9,
+      tile: 40,
+      frame: 14,
+      grid: DESERT_GRID,
+      decorations: DECOS,
+      actors: [
+        { id: 'hero', sprite: 'cat', col: 3, row: 6, targetCol: 3, targetRow: 6, scale: 2, bubble: '猫' },
+        { id: 'aide', sprite: 'banana', col: 2, row: 7, targetCol: 2, targetRow: 7, scale: 2 }
+      ],
+      onNodeClick: (node) => {
+        if (node && node.id) selectTreasureCourse(node.id);
+      }
+    });
+  }
+
+  if (!treasureVaultMap) {
+    treasureVaultMap = LegoPixelWorld.createWorldCanvas('treasure-vault-canvas', {
+      biome: 'pyramid',
+      cols: 14,
+      rows: 4,
+      tile: 40,
+      frame: 12,
+      grid: [
+        '..............',
+        '..............',
+        '--------------',
+        '..............'
+      ],
+      actors: [
+        { id: 'vcat', sprite: 'cat', col: 2, row: 1, targetCol: 2, targetRow: 1, scale: 2 }
+      ],
+      bannerText: ''
+    });
+  }
+
+  if (!treasurePartner) {
+    treasurePartner = LegoPixelWorld.bindInlinePartner({
+      canvasId: 'tr-partner-cv',
+      petBtnId: 'tr-partner-pet',
+      msgElId: 'tr-partner-msg',
+      subElId: 'tr-partner-sub',
+      charKey: 'cat',
+      storageKey: 'joho1_treasure_partner_hearts',
+      quotes: [
+        '秘宝見つけたら時給1,100円にボーナス乗るニャ…',
+        'なでなで助かるニャ！二分探索は整列済みが大前提ニャ！',
+        'バブルソートは隣り合う要素を比べて交換するニャ〜'
+      ],
+      soundGetter: () => ({ playSuccess: playTreasureChime, playClick })
+    });
+  }
+
+  syncTreasureTitleWorld();
+}
+
 // 初期化
 window.addEventListener('DOMContentLoaded', () => {
+  initTreasureWorldUI();
   playBgm('title');
 });
 

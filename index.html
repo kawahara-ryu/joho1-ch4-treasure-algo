@@ -6,6 +6,7 @@
   <title>トレジャーハンター猫と魔宮のアルゴリズム 〜線形探索・二分探索・並べ替えの秘宝〜</title>
   <meta name="description" content="のアルゴリズム（線形探索・二分探索・バブルソート）を楽しく学べるゲーム型演習Webアプリ。共通テストDNCL表記準拠。">
   <link rel="stylesheet" href="./lego-base.css">
+  <link rel="stylesheet" href="./lego-pixel-world.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="./lego-suite.css">
 </head>
@@ -15,75 +16,106 @@
   <button id="btn-bgm" class="bgm-btn" onclick="toggleBgm()">🎵 BGM: ON</button>
 
   <!-- ============================================================
-       ① タイトル画面
+       ① タイトル画面（16-bit 魔宮オーバーワールド）
   ============================================================ -->
   <div class="screen active" id="screen-title">
-    <div class="title-container">
-      <div class="title-badge">高校「情報I」アルゴリズム特化演習</div>
-      
-      <div class="title-hero-wrap">
-        <img src="./treasure_title.jpg" alt="トレジャーハンター猫と古代サイバーピラミッド" class="title-hero-img">
+    <div class="title-container lpw-title-wide">
+      <div class="title-top-header">
+        <div>
+          <div class="title-badge">高校「情報I」第4章 // 16-bit 魔宮アルゴリズムワールド</div>
+          <h1 class="game-title"><span>トレジャーハンター猫と</span><span>魔宮のアルゴリズム</span></h1>
+        </div>
+        <div class="title-top-tools">
+          <button type="button" id="btn-suite-mock" class="lpw-mini-btn">📋 共通テスト演習</button>
+          <button type="button" id="btn-suite-hub" class="lpw-mini-btn">🔥 特訓＆推し</button>
+          <button type="button" class="lpw-mini-btn" onclick="LegoCalc.toggle()">🧮 電卓</button>
+        </div>
       </div>
 
-      <h1 class="game-title"><span>トレジャーハンター猫と</span><span>魔宮のアルゴリズム</span></h1>
-      <div class="game-subtitle">〜 線形探索・二分探索・並べ替えの秘宝 〜</div>
-
-      <div class="story-box">
-        📜 <strong>古代ピラミッドに眠るアルゴリズムの秘宝</strong><br>
-        無数の宝箱が眠る神秘の魔宮に挑むトレジャーハンター猫！<br>
-        「しらみつぶしの線形探索」「一瞬で半分に絞る二分探索」「並べ替えのバブルソート」…<br>
-        魔宮の罠をアルゴリズムの知恵で解除し、最深部の伝説の秘宝を掴み取れ！
-      </div>
-
-      <div class="difficulty-selection">
-        <button class="diff-btn beginner" onclick="startStage('beginner')">
-          <div class="diff-left">
-            <div class="diff-icon">🗝️</div>
-            <div>
-              <div class="diff-name">初級（地下迷宮：線形探索編）</div>
-              <div class="diff-desc">先頭から調べる基本探索・フラグ・番兵法（全4問）</div>
-            </div>
-          </div>
-          <div class="diff-badge">SET 01〜04</div>
+      <!-- 上部ワールドタブ -->
+      <div class="lpw-world-tabs" id="treasure-world-tabs">
+        <button type="button" class="lpw-wtab active" data-course="beginner" onclick="selectTreasureCourse('beginner')">
+          <span>🗝️ W1 地下迷宮(線形)</span><span class="lpw-wtab-badge">4問</span>
         </button>
-
-        <button class="diff-btn intermediate" onclick="startStage('intermediate')">
-          <div class="diff-left">
-            <div class="diff-icon">⚡</div>
-            <div>
-              <div class="diff-name">中級（王家の石室：二分探索編）</div>
-              <div class="diff-desc">ソート前提・中央値mid計算・範囲絞り込み・O(logN)（全5問）</div>
-            </div>
-          </div>
-          <div class="diff-badge">SET 05〜09</div>
+        <button type="button" class="lpw-wtab" data-course="intermediate" onclick="selectTreasureCourse('intermediate')">
+          <span>⚡ W2 王家石室(二分)</span><span class="lpw-wtab-badge">5問</span>
         </button>
-
-        <button class="diff-btn advanced" onclick="startStage('advanced')">
-          <div class="diff-left">
-            <div class="diff-icon">👑</div>
-            <div>
-              <div class="diff-name">上級（最深部の宝物庫：整列編）</div>
-              <div class="diff-desc">一時変数tempスワップ・バブルソート・選択ソート（全5問）</div>
-            </div>
-          </div>
-          <div class="diff-badge">SET 10〜14</div>
+        <button type="button" class="lpw-wtab" data-course="advanced" onclick="selectTreasureCourse('advanced')">
+          <span>👑 W3 宝物庫(整列)</span><span class="lpw-wtab-badge">5問</span>
         </button>
-
-        <button class="diff-btn" style="border-color: var(--purple);" onclick="startStage('all')">
-          <div class="diff-left">
-            <div class="diff-icon">💎</div>
-            <div>
-              <div class="diff-name">魔宮完全踏破（全14問フルコース）</div>
-              <div class="diff-desc">線形探索からバブルソートまで一気に腕試し！</div>
-            </div>
-          </div>
-          <div class="diff-badge">ALL 14</div>
+        <button type="button" class="lpw-wtab" data-course="all" onclick="selectTreasureCourse('all')">
+          <span>💎 W4 完全踏破</span><span class="lpw-wtab-badge">14問</span>
         </button>
       </div>
 
-      <div style="margin-top: 12px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; width:100%;">
-        <button type="button" id="btn-suite-mock" style="flex:1; min-width:165px; padding:12px 16px; border-radius:12px; font-weight:900; cursor:pointer; background:rgba(15,23,42,0.88); border:2px solid #38bdf8; color:#38bdf8; font-size:0.96rem; box-shadow:0 0 12px rgba(56,189,248,0.28);">📋 共通テスト演習</button>
-        <button type="button" id="btn-suite-hub" style="flex:1; min-width:150px; padding:12px 16px; border-radius:12px; font-weight:900; cursor:pointer; background:rgba(15,23,42,0.88); border:2px solid #f472b6; color:#f472b6; font-size:0.96rem; box-shadow:0 0 12px rgba(244,114,182,0.28);">🔥 特訓＆推し</button>
+      <div class="lpw-shell is-balanced" style="text-align:left;">
+        <!-- 左カラム：SFC金鋲額縁 16-bit 砂漠オアシス＆大ピラミッドマップ ＋ 下部SFC HUD -->
+        <div class="lpw-map-stage">
+          <div class="lpw-canvas-wrap">
+            <canvas id="treasure-world-canvas" class="lpw-canvas" width="668" height="388" aria-label="16-bit 魔宮アルゴリズムマップ"></canvas>
+          </div>
+          <div class="lpw-bottom-hud">
+            <div class="lpw-hud-main">
+              <div class="lpw-hud-world">
+                <span class="lpw-hud-wname" id="tr-hud-wname">WORLD 1 // 線形探索</span>
+                <span class="lpw-hud-star" id="tr-hud-clear">★ 0 / 3 魔宮踏破</span>
+              </div>
+              <div class="lpw-hud-meter">
+                <span class="lpw-hud-diamonds" id="tr-hud-diff">◆◇◇◇ LEVEL 1</span>
+                <span class="lpw-hud-score" id="tr-hud-set">SET 01〜04</span>
+              </div>
+              <div class="lpw-hud-right-meta">
+                <span class="lpw-hud-coin" id="tr-hud-best">BEST 0000</span>
+                <span class="lpw-hud-sub">DNCL準拠</span>
+              </div>
+            </div>
+            <div class="lpw-hud-slots">
+              <div class="lpw-hud-slot" id="tr-slot-1"><span>🗝️</span><small>線形</small></div>
+              <div class="lpw-hud-slot" id="tr-slot-2"><span>⚡</span><small>二分</small></div>
+              <div class="lpw-hud-slot" id="tr-slot-3"><span>👑</span><small>整列</small></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右カラム：SFC濃紺×二重金枠 QUESTカード・メッセージ・相棒 -->
+        <aside class="lpw-side-col">
+          <div class="lpw-sfc-card">
+            <div class="lpw-quest-head">
+              <span class="lpw-quest-label" id="tr-q-head">🗺️ WORLD 1 QUEST</span>
+              <span class="lpw-reward-pill" id="tr-q-reward">🪙 SET 01〜04 (全4問)</span>
+            </div>
+            <div class="lpw-quest-hero">
+              <div class="lpw-quest-icon-box">
+                <img src="./treasure_title.jpg" alt="トレジャーハンター猫" style="width:100%;height:100%;object-fit:cover;">
+              </div>
+              <div class="lpw-quest-info">
+                <span class="lpw-quest-tag" id="tr-q-tag">線形探索</span>
+                <div class="lpw-quest-title" id="tr-q-title">地下迷宮：線形探索編</div>
+                <div class="lpw-quest-sub" id="tr-q-sub">担当：トレジャーハンター猫＆バナナ</div>
+              </div>
+            </div>
+            <div class="lpw-quest-point" id="tr-q-desc">
+              先頭から1つずつ宝箱を調べる基本探索・発見フラグ・番兵法をDNCLで攻略するニャ！
+            </div>
+            <button type="button" class="lpw-launch-btn is-pulse" id="tr-launch-btn" onclick="launchSelectedTreasureCourse()">🚀 この魔宮へ出撃する！</button>
+          </div>
+
+          <div class="lpw-msg-card">
+            <div class="lpw-msg-head">💬 つみべん冒険メッセージ</div>
+            <div class="lpw-msg-body" id="tr-partner-msg">マップ上の数字「1〜4」か上タブで魔宮を選んで出撃ニャ！</div>
+          </div>
+
+          <div class="lpw-partner-card">
+            <div class="lpw-partner-lcd" title="クリックでなでる">
+              <canvas id="tr-partner-cv" width="38" height="38"></canvas>
+            </div>
+            <div class="lpw-partner-meta">
+              <div class="lpw-partner-name">🐱 相棒：トレジャー猫</div>
+              <div class="lpw-partner-sub" id="tr-partner-sub">Lv.1 ♥ 0</div>
+            </div>
+            <button type="button" class="lpw-pet-btn" id="tr-partner-pet">♥ なでる</button>
+          </div>
+        </aside>
       </div>
 
       <div class="title-footer">
@@ -130,6 +162,11 @@
       </div>
 
       <div class="q-title" id="q-title">線形探索の基本：宝箱の一致判定</div>
+
+      <!-- 16-bit 魔宮の宝箱石室ビジュアライザー -->
+      <div class="lpw-canvas-wrap" style="margin-bottom: 12px;">
+        <canvas id="treasure-vault-canvas" class="lpw-canvas" width="616" height="154" aria-label="16-bit 宝箱探索ビジュアライザー"></canvas>
+      </div>
 
       <!-- コードモニター -->
       <div class="code-monitor" id="code-monitor-box">
@@ -208,8 +245,11 @@
       </div>
 
       <!-- Google Classroom あいことば -->
-      <div class="password-box">
-        <div class="password-title">Google Classroomの解答に以下の「あいことば」を入力してください。</div>
+      <div class="password-box lpw-sfc-clear-box">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px;">
+          <span class="lpw-hanko-seal" aria-hidden="true">秘宝<br>皆伝</span>
+          <div class="password-title" style="margin:0;">Google Classroomの解答に以下の「あいことば」を入力してください。</div>
+        </div>
         <div class="password-inner">
           <div class="password-text" id="password-display">探索は半分に、ソートは隣同士</div>
           <button class="btn-copy" onclick="copyPassword()">📋 あいことばをコピー</button>
@@ -269,6 +309,7 @@
 
   <script src="./lego-audio.js"></script>
   <script src="./lego-ui.js"></script>
+  <script src="./lego-pixel-world.js"></script>
   <script src="questions.js"></script>
   <script src="main.js"></script>
   <script src="./lego-suite.js"></script>
