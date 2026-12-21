@@ -1,0 +1,35 @@
+*, *::before, *::after {
+    font-variant-ligatures: none !important;
+    font-feature-settings: "liga" 0, "calt" 0 !important;
+}
+.legend-pac-hud {
+    position: sticky; top: 0; z-index: 20;
+    background: #000000; border-bottom: 3px solid var(--pac-wall, #2563EB);
+    padding: 6px 12px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 8px;
+    font-family: Consolas, 'Meiryo', monospace;
+}
+.legend-pac-stat { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.74rem; color: #FFFFFF; }
+.legend-pac-stat strong { color: #FACC15; }
+.legend-pac-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+.legend-pac-btn {
+    background: #0B1220; color: #E2E8F0; border: 1.5px solid #475569;
+    border-radius: 999px; padding: 3px 9px; font-weight: 800; font-size: 0.72rem; cursor: pointer;
+}
+.legend-pac-btn.active { background: #FACC15; color: #000000; border-color: #FACC15; }
+body.legend-pac-on {
+    background: #000000 !important;
+    --pac-wall: #2563EB;
+}
+#btn-bgm {
+    top: 52px !important;
+}
+body.legend-pac-on[data-pac-theme="ms"] { --pac-wall: #FB7185; }
+body.legend-pac-on[data-pac-theme="proc"] { --pac-wall: #22D3EE; }
+body.legend-pac-on .title-container,
+body.legend-pac-on .question-card,
+body.legend-pac-on .game-card,
+body.legend-pac-on .map-card {
+    border: 3px solid var(--pac-wall) !important;
+    box-shadow: 0 0 0 2px #000 inset, 0 0 12px rgba(56, 189, 248, 0.25) !important;
+}
